@@ -1,0 +1,44 @@
+{
+  "background_color": "#000000",
+  "description": "Catmin Real-Time Chat",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "catmin-icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "name": "Catmin",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Catmin",
+  "start_url": "./",
+  "theme_color": "#181c24"
+}
