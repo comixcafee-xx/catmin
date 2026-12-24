@@ -7403,10 +7403,17 @@
       ws.send(JSON.stringify({ type: 'delete_group', from: myName, group_id: activePeer }));
     }
 
+    function purgeGroupLocally(gid) {
+      delete groupsMap[gid];
+      delete groupAvatarMap[gid];
+      const all = getAllChats();
+      if (all[gid]) { delete all[gid]; kvSet(`chats_${myName}`, all); }
+    }
+
     function handleGroupDeleted(d) {
       const gid = d.group_id;
       if (!gid) return;
-      delete groupsMap[gid];
+      purgeGroupLocally(gid);
       if (activePeer === gid) {
         closeGroupInfoModal();
         showToast('Grup ini telah dihapus');
