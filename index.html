@@ -7436,11 +7436,13 @@
 #cm-tools button{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#fff;color:#16181d;font-size:20px;box-shadow:0 4px 12px #0003}
 .cm-box button{display:flex;align-items:center;gap:4px;flex:none;min-height:44px;border:0;border-radius:12px;padding:4px 10px;background:#eef1f6;color:#16181d;font:700 12px system-ui}
 .cm-box img{height:28px}
+#cm-emo button{flex-direction:column;width:calc(25% - 5px);justify-content:center;padding:6px 2px}
+#cm-emo img{height:40px}
 .cm-box button.on{outline:2px solid #2563eb}
 #cm-toggle{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:41;min-height:44px;border:0;border-radius:99px;padding:0 18px;background:#16181d;color:#fff;font:800 13px system-ui;box-shadow:0 6px 18px #0005}
 #cm-talk{display:block;width:100%;height:96px;flex:none}
 </style>
-<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji">😊</button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
+<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
 <button id="cm-toggle" hidden></button>
 <script>
 (() => {
@@ -7472,7 +7474,7 @@ function ground(){
   b.fillStyle='#d9c3a0';b.beginPath();b.ellipse(W*.5,H*.56,W*.38,H*.34,0,0,7);b.fill();
 }
 // ---- kirim/terima gerak, skin, emoji lewat event "react" yang sudah diteruskan server ----
-const EMO=['👋','❤️','😂','😮','😢','😡','👍','🎉','🎄','😴'],remote=new Map(),greeted=new Set();
+const EMO=Object.keys(T),remote=new Map(),greeted=new Set();
 let sock=null;
 function tell(u,extra){
   if(!ws||ws.readyState!==WebSocket.OPEN)return;
@@ -7496,13 +7498,13 @@ function onNet(ev){
   applyRemote(c,d,fresh);
   if(d.hello)tell(m.from,{});
   if(EMO.includes(d.emo))emote(c,d.emo);
-  if(d.poke){feel(me,'kaget',900);feel(me,'gembira',1600,900);feel(c,'tawa',2000);emote(c,'👋');}
+  if(d.poke){feel(me,'kaget',900);feel(me,'gembira',1600,900);feel(c,'tawa',2000);emote(c,'ceria');}
 }
 function mood(s){return /haha|wkwk|senang|asik/i.test(s)?'ceria':/sedih|maaf|hiks/i.test(s)?'sedih':/marah|kesal|sebel/i.test(s)?'marah':/sst|rahasia|bisik/i.test(s)?'bisik':/nyanyi|lala|♪/i.test(s)?'nyanyi':/!|[A-Z]{4}/.test(s)?'teriak':/\?/.test(s)?'kaget':'santai';}
 function drawCat(c2,c,t,x,y,size){
-  const tk=talk[c.u],talking=tk&&t<tk.until,feeling=c.expr&&t<c.until,open=Math.floor(t/170)%2===0;
+  const tk=talk[c.u],talking=tk&&t<tk.until,feeling=c.expr&&t<c.until,face=t<c.emoUntil&&EMO.includes(c.emo),open=Math.floor(t/170)%2===0;
   const view=talking&&c.view!=='back'?'q':c.view;
-  const d=c.acc?G[c.acc][view==='side'?'q':view]:talking?T[tk.mood]:feeling&&view==='front'?E[c.expr]:S[view];
+  const d=c.acc?G[c.acc][view==='side'?'q':view]:talking?T[tk.mood]:face&&view!=='back'?T[c.emo]:feeling&&view==='front'?E[c.expr]:S[view];
   const air=c.move?Math.abs(Math.sin(t/110)):0,br=Math.sin(t/420+c.x*9);
   const sy=c.move?.9+air*.18:(talking||feeling)&&open?1.05:1+br*.02,sx=c.move?1.08-air*.12:2-sy;
   c2.fillStyle='#2c3e5033';c2.beginPath();c2.ellipse(x,y+2,90*size,22*size,0,0,7);c2.fill();
@@ -7540,8 +7542,9 @@ function drawPark(t,dt){
     label(g,c===me?'Kamu':getDisplayName(c.u),x,y+9);
     const st=said||customStatusMap[c.u]||'';
     if(st)bubbles.push([st.length>24?st.slice(0,23)+'…':st,x,y-90]);
-    const em=t<c.emoUntil?c.emo:c.acc&&t<c.until?{kaget:'❗',gembira:'😊',tawa:'😄'}[c.expr]:null;
-    if(em){g.font='26px system-ui';g.textAlign='center';g.fillText(em,x,y-(st?100:74)-Math.abs(Math.sin(t/160))*5);}
+    const em=t<c.emoUntil?c.emo:c.acc&&t<c.until?{kaget:'kaget',gembira:'ceria',tawa:'nyanyi'}[c.expr]:null;
+    if(T[em]){const ey=y-(st?118:96)-Math.abs(Math.sin(t/160))*4;dot(g,'#fff',x,ey,26);pg(g,'#fff',[x-6,ey+23,x+6,ey+23,x,ey+31]);
+      const e=T[em],k2=40/e.w;g.drawImage(e.img,x-20,ey-e.h*k2/2,40,e.h*k2);}
   }
   for(const [s,x,y] of bubbles)label(g,s,x,y,true);
 }
@@ -7575,7 +7578,7 @@ cv.addEventListener('pointerdown',e=>{
   const hit=[...cats.values()].find(c=>Math.abs(x-c.x*W)<36&&y>c.y*H-70&&y<c.y*H+24);
   target=hit?hit.u:null;go.hidden=true;$('cm-set').hidden=$('cm-emo').hidden=true;
   if(!hit&&Math.abs(x-me.x*W)<34&&y>me.y*H-70&&y<me.y*H+12){feel(me,'tawa',1800);return;}
-  if(hit){feel(hit,'kaget',900);feel(hit,'gembira',1600,900);feel(me,'tawa',2000);emote(me,'👋');}
+  if(hit){feel(hit,'kaget',900);feel(hit,'gembira',1600,900);feel(me,'tawa',2000);emote(me,'ceria');}
   me.to=hit?[hit.x+(hit.x>.5?-.2:.2),hit.y+.02]:[Math.min(Math.max(x/W,.14),.86),Math.min(Math.max(y/H,.18),.9)];
   tellAll({});if(hit)tell(hit.u,{poke:true});
 });
@@ -7587,7 +7590,9 @@ for(const [k,l] of [['','Polos'],['viking','Viking'],['santa','Santa'],['horn','
   const btn=box('cm-set',[i,l],b=>{me.acc=k||null;store('cm-acc',k);$('cm-set').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');tellAll({});});
   if((me.acc||'')===k)btn.classList.add('on');}
 box('cm-set',['✏️ Ubah status saya'],()=>{$('cm-set').hidden=true;openStatusModal();});
-for(const e of EMO)box('cm-emo',[e],()=>{$('cm-emo').hidden=true;emote(me,e);tellAll({emo:e});});
+const NAMA={santai:'Santai',ceria:'Ceria',teriak:'Teriak',bisik:'Bisik',marah:'Marah',sedih:'Sedih',kaget:'Kaget',nyanyi:'Nyanyi'};
+for(const e of EMO){const i=im(T[e].img.src);i.alt='';box('cm-emo',[i,NAMA[e]||e],()=>{$('cm-emo').hidden=true;emote(me,e);tellAll({emo:e});});}
+{const i=im(T.ceria.img.src);i.alt='';i.style.width='30px';$('cm-eb').replaceChildren(i);}
 $('cm-sb').onclick=()=>{$('cm-emo').hidden=true;$('cm-set').hidden=!$('cm-set').hidden;};
 $('cm-eb').onclick=()=>{$('cm-set').hidden=true;$('cm-emo').hidden=!$('cm-emo').hidden;};
 function loop(t){
