@@ -7461,9 +7461,18 @@
 #cm-card button{width:100%;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font:700 13px system-ui}
 #cm-card button+button{background:#eef1f6;color:#16181d}
 #cm-toast{position:absolute;left:10px;right:10px;top:64px;z-index:4;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font:700 13px system-ui}
+#cm-log button.cm-file{min-height:32px;border-radius:10px;padding:0 10px;text-shadow:none;background:#fff;text-decoration:underline;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+#cm-att{min-width:44px;padding:0}
+#cm-att[hidden],#cm-view[hidden]{display:none}
+#cm-view{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px;background:#000b}
+#cm-view>div{display:flex;flex-direction:column;gap:10px;width:100%;max-width:460px;max-height:100%;overflow:auto;padding:14px;border-radius:16px;background:#fff;color:#16181d;font:600 13px system-ui;text-align:center}
+#cm-view img{max-width:100%;max-height:60vh;object-fit:contain}
+#cm-view b{overflow-wrap:anywhere}
+#cm-view a,#cm-view button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font:700 13px system-ui;text-decoration:none}
+#cm-view button{background:#eef1f6;color:#16181d}
 #cm-talk{display:block;width:100%;height:96px;flex:none}
 </style>
-<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-card" role="dialog" aria-label="Profil" hidden></div><button type="button" id="cm-toast" hidden></button><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
+<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-card" role="dialog" aria-label="Profil" hidden></div><button type="button" id="cm-toast" hidden></button><div id="cm-view" role="dialog" aria-label="Pratinjau" hidden></div><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><button type="button" id="cm-att" aria-label="Lampirkan file" hidden>📎</button><input type="file" id="cm-pick" hidden><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
 <button id="cm-toggle" hidden></button>
 <script>
 (() => {
@@ -7546,9 +7555,13 @@ function renderTabs(){
 }
 function renderLog(){
   const log=$('cm-log');
-  const rows=tab==='all'?pub:(getAllChats()[tab]||[]).slice(-40).map(m=>({from:m.from,text:m.text||(m.image||m.hasImage?'[Gambar]':m.doc?m.doc.name:'[Media]')}));
+  const rows=tab==='all'?pub:(getAllChats()[tab]||[]).slice(-40).map(m=>{
+    const file=m.hasImage||m.image?{id:m.id,name:m.file_name||'gambar.jpg',data:m.image,img:true}:m.doc?{id:m.id,name:m.doc.name||'dokumen',data:m.doc.data_url}:null;
+    return{from:m.from,file,text:m.text||(file?'':'[Media]')};});
   log.replaceChildren(...rows.map(r=>{const p=document.createElement('p'),n=document.createElement('b');
-    n.textContent=(r.from===myName?'Kamu':getDisplayName(r.from))+': ';n.style.color=`hsl(${hue(r.from)} 70% 32%)`;p.append(n,r.text);return p;}));
+    n.textContent=(r.from===myName?'Kamu':getDisplayName(r.from))+': ';n.style.color=`hsl(${hue(r.from)} 70% 32%)`;p.append(n,r.text||'');
+    if(r.file){const b=document.createElement('button');b.type='button';b.className='cm-file';b.textContent=(r.file.img?'🖼 ':'📄 ')+r.file.name;b.onclick=()=>preview(r.file);p.append(' ',b);}
+    return p;}));
   log.scrollTop=log.scrollHeight;
 }
 function markRead(u){
@@ -7557,7 +7570,7 @@ function markRead(u){
 }
 function openTab(u){
   if(u!=='all'&&!tabs.includes(u))tabs.push(u);
-  tab=u;markRead(u);$('cm-in').placeholder=u==='all'?'Pesan untuk semua…':'Pesan privat…';renderTabs();renderLog();
+  tab=u;markRead(u);$('cm-att').hidden=u==='all';$('cm-in').placeholder=u==='all'?'Pesan untuk semua…':'Pesan privat…';renderTabs();renderLog();
 }
 function onPrivate(room,msg,isNew){
   if(!room||room.startsWith('grp_')||room===APPROVAL_PEER||room===ANNOUNCEMENT_ROOM)return;
@@ -7585,6 +7598,34 @@ function toast(u){
   const b=$('cm-toast');b.textContent='📩 Pesan privat dari '+getDisplayName(u);b.hidden=false;
   b.onclick=()=>{b.hidden=true;hideCard();fold(false);openTab(u);};
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.hidden=true,3000);
+}
+// ---- lampiran: tampil sebagai nama file, dibuka lewat pratinjau ----
+async function preview(f){
+  const v=$('cm-view'),box=document.createElement('div'),name=document.createElement('b'),close=document.createElement('button');
+  name.textContent=f.name;close.type='button';close.textContent='Tutup';close.onclick=()=>{v.hidden=true;};
+  box.append(name);v.replaceChildren(box);v.hidden=false;
+  let data=f.data;if(!data){try{data=await getImageFromIDB(f.id);}catch{}}
+  if(typeof data!=='string'||!data.startsWith('data:'))box.append('File tidak tersimpan di perangkat ini.');
+  else{
+    if(data.startsWith('data:image/')){const i=document.createElement('img');i.src=data;i.alt=f.name;box.append(i);}
+    const a=document.createElement('a');a.href=data;a.download=f.name;a.textContent='Unduh';box.append(a);
+  }
+  box.append(close);
+}
+async function sendFile(file){
+  const to=tab;if(!file||to==='all')return;
+  if(!ws||ws.readyState!==WebSocket.OPEN){showToast('Server belum terhubung');return;}
+  if(!isRoomSendable(to)){showToast('Penerima sedang tidak Online.');return;}
+  const mb=file.size/1048576,base={type:'chat',id:crypto.randomUUID(),from:myName,to,text:'',timestamp:Date.now()};
+  try{
+    if(/^image\/(jpe?g|png|webp)$/.test(file.type)){
+      const image=await compressImageFile(file,1024,.82);ws.send(JSON.stringify({...base,image,file_name:file.name}));
+    }else{
+      if(mb>5){showToast('Ditolak! File melebihi 5 MB.');return;}
+      const data_url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file);});
+      ws.send(JSON.stringify({...base,doc:{name:file.name,ext:(file.name.split('.').pop()||'FILE').toUpperCase().slice(0,5),size_mb:+mb.toFixed(2),data_url}}));
+    }
+  }catch{showToast('Gagal membaca file.');}
 }
 function mood(s){return /haha|wkwk|senang|asik/i.test(s)?'ceria':/sedih|maaf|hiks/i.test(s)?'sedih':/marah|kesal|sebel/i.test(s)?'marah':/sst|rahasia|bisik/i.test(s)?'bisik':/nyanyi|lala|♪/i.test(s)?'nyanyi':/!|[A-Z]{4}/.test(s)?'teriak':/\?/.test(s)?'kaget':'santai';}
 function drawCat(c2,c,t,x,y,size){
@@ -7682,6 +7723,8 @@ $('cm-form').onsubmit=e=>{
   else ws.send(JSON.stringify({type:'chat',id:crypto.randomUUID(),from:myName,to:tab,text:t,timestamp:Date.now()}));
   $('cm-in').value='';
 };
+$('cm-att').onclick=()=>$('cm-pick').click();
+$('cm-pick').onchange=e=>{const f=e.target.files[0];e.target.value='';sendFile(f);};
 const fold=v=>{mini=v;$('cm-chat').hidden=v;$('cm-open').hidden=!v;if(!v)openTab(tab);else renderTabs();};
 $('cm-min').onclick=()=>fold(true);$('cm-open').onclick=()=>fold(false);
 openTab('all');
