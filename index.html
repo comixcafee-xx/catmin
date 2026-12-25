@@ -7429,12 +7429,15 @@
 #cm-wrap{flex:1;position:relative;min-height:0}
 #cm-c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #cm-go{position:absolute;left:14px;right:14px;top:64px;z-index:2;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font-weight:700}
-#cm-tools{position:absolute;right:10px;top:10px;display:flex;gap:6px}
-.cm-box{position:absolute;right:10px;left:10px;top:62px;display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-radius:16px;background:#fff;color:#16181d;box-shadow:0 10px 30px #0004}
+#cm-tools{display:flex;gap:8px;flex:none;padding:6px 8px;background:#fff;border-top:1px solid #0001}
+.cm-box{position:absolute;right:8px;left:8px;bottom:8px;z-index:5;max-height:75%;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-radius:16px;background:#fff;color:#16181d;box-shadow:0 10px 30px #0004}
 .cm-box[hidden]{display:none}
-#cm-set{max-height:70%;overflow-y:auto}
 .cm-box b{width:100%;font:800 13px system-ui}
-#cm-tools button{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#fff;color:#16181d;font-size:20px;box-shadow:0 4px 12px #0003}
+#cm-tools button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border:0;border-radius:12px;background:#eef1f6;color:#16181d;font:700 13px system-ui}
+#cm-tools img{width:30px}
+#cm-park.malam{background:#111827}
+#cm-park.malam #cm-tools{background:#1f2430;border-color:#fff1}
+#cm-park.malam #cm-tools button{background:#2d3444;color:#f4f5f7}
 .cm-box button{display:flex;align-items:center;gap:4px;flex:none;min-height:44px;border:0;border-radius:12px;padding:4px 10px;background:#eef1f6;color:#16181d;font:700 12px system-ui}
 .cm-box img{height:28px}
 #cm-emo button{flex-direction:column;width:calc(25% - 5px);justify-content:center;padding:6px 2px}
@@ -7470,9 +7473,12 @@
 #cm-view b{overflow-wrap:anywhere}
 #cm-view a,#cm-view button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font:700 13px system-ui;text-decoration:none}
 #cm-view button{background:#eef1f6;color:#16181d}
+#cm-park.malam #cm-log{background:#000000a6;color:#f4f5f7;text-shadow:0 0 3px #000}
+#cm-park.malam #cm-log b{filter:brightness(2.1)}
+#cm-park.malam #cm-log button.cm-file{color:#111827}
 #cm-talk{display:block;width:100%;height:96px;flex:none}
 </style>
-<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-card" role="dialog" aria-label="Profil" hidden></div><button type="button" id="cm-toast" hidden></button><div id="cm-view" role="dialog" aria-label="Pratinjau" hidden></div><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><button type="button" id="cm-att" aria-label="Lampirkan file" hidden>📎</button><input type="file" id="cm-pick" hidden><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
+<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-card" role="dialog" aria-label="Profil" hidden></div><button type="button" id="cm-toast" hidden></button><div id="cm-view" role="dialog" aria-label="Pratinjau" hidden></div><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><button type="button" id="cm-att" aria-label="Lampirkan file" hidden>📎</button><input type="file" id="cm-pick" hidden><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div><div id="cm-tools"><button type="button" id="cm-sb">⚙️ Setting</button><button type="button" id="cm-eb">Emot</button></div></div>
 <button id="cm-toggle" hidden></button>
 <script>
 (() => {
@@ -7484,7 +7490,7 @@ for(const v of Object.values(T))v.mi=im(v.mouth);
 for(const v of Object.values(P))v.img=im(v.src);
 const $=id=>document.getElementById(id),park=$('cm-park'),cv=$('cm-c'),g=cv.getContext('2d'),tg=$('cm-toggle'),go=$('cm-go');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch{}return null;};
-let mode=store('cm-mode')||'daftar',target=null,W=0,H=0,last=0,bg=null;
+let mode=store('cm-mode')||'daftar',target=null,W=0,H=0,last=0,bg=null,bgNight=false;
 const cats=new Map(),talk={};
 const SLOTS=[[.5,.54],[.28,.26],[.72,.26],[.24,.42],[.76,.42],[.5,.2],[.5,.36],[.34,.56],[.68,.56],[.13,.32],[.87,.32],[.5,.46]];
 const newCat=(x,y)=>({x,y,view:'front',flip:false,to:null,move:false});
@@ -7502,8 +7508,8 @@ function ground(){
   let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
   const n=6,m=Math.ceil(H/(W/n))+1,cw=W/n,ch=H/m,p=[];
   for(let j=0;j<=m;j++)for(let i=0;i<=n;i++)p.push([i*cw+(i%n?(r()-.5)*cw*.6:0),j*ch+(j%m?(r()-.5)*ch*.6:0)]);
-  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=j*(n+1)+i;for(const t of [[p[q],p[q+1],p[q+n+1]],[p[q+1],p[q+n+2],p[q+n+1]]])pg(b,`hsl(210 40% ${86+r()*8}%)`,t.flat());}
-  b.fillStyle='#d9c3a0';b.beginPath();b.ellipse(W*.5,H*.56,W*.38,H*.34,0,0,7);b.fill();
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=j*(n+1)+i;for(const t of [[p[q],p[q+1],p[q+n+1]],[p[q+1],p[q+n+2],p[q+n+1]]])pg(b,`hsl(218 ${bgNight?30:40}% ${(bgNight?17:86)+r()*8}%)`,t.flat());}
+  b.fillStyle=bgNight?'#5b4d3a':'#d9c3a0';b.beginPath();b.ellipse(W*.5,H*.56,W*.38,H*.34,0,0,7);b.fill();
 }
 // ---- kirim/terima gerak, skin, emoji lewat event "react" yang sudah diteruskan server ----
 const EMO=Object.keys(T),remote=new Map(),greeted=new Set();
@@ -7666,7 +7672,8 @@ function sync(){
 }
 function drawPark(t,dt){
   const w=cv.clientWidth,h=cv.clientHeight;
-  if(w!==W||h!==H||!bg){W=w;H=h;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;g.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ground();}
+  const night=document.body.classList.contains('dark');park.classList.toggle('malam',night);
+  if(w!==W||h!==H||!bg||night!==bgNight){bgNight=night;W=w;H=h;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;g.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ground();}
   g.drawImage(bg,0,0,W,H);
   const k=Math.min(W/390,1.2),bubbles=[];
   for(const c of [me,...cats.values(),...decor].sort((a,b)=>a.y-b.y)){
@@ -7750,9 +7757,13 @@ box('cm-set',['Hapus status'],()=>{$('cm-set').hidden=true;setStatus('');});
 box('cm-set',['✏️ Ubah status saya'],()=>{$('cm-set').hidden=true;openStatusModal();});
 const NAMA={santai:'Santai',ceria:'Ceria',teriak:'Teriak',bisik:'Bisik',marah:'Marah',sedih:'Sedih',kaget:'Kaget',nyanyi:'Nyanyi'};
 for(const e of EMO){const i=im(T[e].img.src);i.alt='';box('cm-emo',[i,NAMA[e]||e],()=>{$('cm-emo').hidden=true;emote(me,e);tellAll({emo:e});});}
-{const i=im(T.ceria.img.src);i.alt='';i.style.width='30px';$('cm-eb').replaceChildren(i);}
+{const i=im(T.ceria.img.src);i.alt='';i.style.width='30px';$('cm-eb').replaceChildren(i,'Emot');}
+{const h=document.createElement('b');h.textContent='Akun & aplikasi';$('cm-set').appendChild(h);}
+for(const [label_,fn] of [['👤 Nama tampilan',()=>openDisplayNameModal()],['🖼 Avatar',()=>openAvatarModal()],['🌗 Tema gelap/terang',()=>toggleTheme()],['🌐 Server / tunnel',()=>openServerModal()],['⚙️ Semua pengaturan',()=>openSettings()]])
+  box('cm-set',[label_],()=>{$('cm-set').hidden=true;fn();});
 $('cm-sb').onclick=()=>{$('cm-emo').hidden=true;$('cm-set').hidden=!$('cm-set').hidden;};
 $('cm-eb').onclick=()=>{$('cm-set').hidden=true;$('cm-emo').hidden=!$('cm-emo').hidden;};
+{const shell=$('app-shell');if(shell)shell.append(park,tg);}
 function loop(t){
   const dt=Math.min(t-last,50);last=t;
   try{
