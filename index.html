@@ -7454,9 +7454,16 @@
 #cm-in{flex:1;min-width:0;min-height:44px;border:0;border-radius:99px;padding:0 14px;background:#ffffffe6;color:#111827;font:600 14px system-ui}
 #cm-form button{min-height:44px}
 #cm-open{position:absolute;left:8px;bottom:8px;min-height:44px}
+#cm-card{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:3;width:min(80%,280px);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:18px;background:#fff;color:#16181d;box-shadow:0 16px 40px #0005;font:600 13px system-ui;text-align:center}
+#cm-card[hidden],#cm-toast[hidden]{display:none}
+#cm-card img{height:90px;max-width:100%;object-fit:contain}
+#cm-card b{font-size:17px}
+#cm-card button{width:100%;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font:700 13px system-ui}
+#cm-card button+button{background:#eef1f6;color:#16181d}
+#cm-toast{position:absolute;left:10px;right:10px;top:64px;z-index:4;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font:700 13px system-ui}
 #cm-talk{display:block;width:100%;height:96px;flex:none}
 </style>
-<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
+<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-card" role="dialog" aria-label="Profil" hidden></div><button type="button" id="cm-toast" hidden></button><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
 <button id="cm-toggle" hidden></button>
 <script>
 (() => {
@@ -7557,10 +7564,27 @@ function onPrivate(room,msg,isNew){
   if(isNew&&msg.from!==myName&&Math.abs(Date.now()-(msg.timestamp||0))<60000){
     if(!tabs.includes(room))tabs.push(room);
     if(chatShown()&&tab===room)setTimeout(()=>{unread[room]=1;markRead(room);},150);
-    else unread[room]=(unread[room]||0)+1;
+    else{unread[room]=(unread[room]||0)+1;if(!park.hidden)toast(room);}
     renderTabs();
   }
   if(tab===room)renderLog();
+}
+// ---- kartu profil & toast ----
+let toastTimer=0;
+function hideCard(){$('cm-card').hidden=true;}
+function showCard(u){
+  const c=cats.get(u),card=$('cm-card');if(!c)return;
+  const pic=document.createElement('img'),name=document.createElement('b'),st=document.createElement('div'),chatBtn=document.createElement('button'),full=document.createElement('button'),close=document.createElement('button');
+  pic.alt='';pic.src=(c.acc?G[c.acc].front:E.gembira).img.src;name.textContent=getDisplayName(u);st.textContent=customStatusMap[u]||'Sedang online';
+  chatBtn.textContent='Chat';chatBtn.onclick=()=>{hideCard();fold(false);openTab(u);$('cm-in').focus();};
+  full.textContent='Buka chat lengkap';full.onclick=()=>{hideCard();openChat(u);};
+  close.textContent='Tutup';close.onclick=hideCard;
+  card.replaceChildren(pic,name,st,chatBtn,full,close);card.hidden=false;
+}
+function toast(u){
+  const b=$('cm-toast');b.textContent='📩 Pesan privat dari '+getDisplayName(u);b.hidden=false;
+  b.onclick=()=>{b.hidden=true;hideCard();fold(false);openTab(u);};
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.hidden=true,3000);
 }
 function mood(s){return /haha|wkwk|senang|asik/i.test(s)?'ceria':/sedih|maaf|hiks/i.test(s)?'sedih':/marah|kesal|sebel/i.test(s)?'marah':/sst|rahasia|bisik/i.test(s)?'bisik':/nyanyi|lala|♪/i.test(s)?'nyanyi':/!|[A-Z]{4}/.test(s)?'teriak':/\?/.test(s)?'kaget':'santai';}
 function drawCat(c2,c,t,x,y,size){
@@ -7608,12 +7632,13 @@ function drawPark(t,dt){
     if(c.d){g.save();g.translate(c.x*W,c.y*H);g.scale(k,k);c.d(g);g.restore();continue;}
     c.move=false;
     if(c.to){const dx=(c.to[0]-c.x)*W,dy=(c.to[1]-c.y)*H,d=Math.hypot(dx,dy),step=dt*.13;
-      if(d<=step){[c.x,c.y]=c.to;c.to=null;c.view='front';c.flip=false;if(c===me&&target){go.textContent='Chat dengan '+getDisplayName(target);go.hidden=false;}}
+      if(d<=step){[c.x,c.y]=c.to;c.to=null;c.view='front';c.flip=false;}
       else{c.x+=dx/d*step/W;c.y+=dy/d*step/H;c.move=true;const a=Math.abs(dx)/d;c.view=a>.9?'side':dy<0?'back':a<.38?'front':'q';c.flip=c.view!=='back'&&dx>0;}}
     const x=c.x*W,y=c.y*H,said=drawCat(g,c,t,x,y,.3);
     const pr=!c.move&&propOf(c.u);
     if(pr&&pr.img.complete){const pw=84*k,ph=pw*pr.r;g.drawImage(pr.img,x-pw/2,y+30*k-ph,pw,ph);}
     label(g,c===me?'Kamu':getDisplayName(c.u),x,pr?y+32*k:y+9);
+    if(c!==me&&unread[c.u]&&Math.floor(t/450)%2===0){const ix=x+30,iy=y-62;dot(g,'#dc2626',ix,iy,13);pg(g,'#fff',[ix-7,iy-5,ix+7,iy-5,ix+7,iy+5,ix-7,iy+5]);g.strokeStyle='#dc2626';g.lineWidth=1.5;g.beginPath();g.moveTo(ix-7,iy-5);g.lineTo(ix,iy+1);g.lineTo(ix+7,iy-5);g.stroke();}
     const st=said||customStatusMap[c.u]||'';
     if(st)bubbles.push([st.length>24?st.slice(0,23)+'…':st,x,y-90]);
     const em=t<c.emoUntil?c.emo:c.acc&&t<c.until?{kaget:'kaget',gembira:'ceria',tawa:'nyanyi'}[c.expr]:null;
@@ -7663,7 +7688,7 @@ openTab('all');
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const hit=[...cats.values()].find(c=>Math.abs(x-c.x*W)<36&&y>c.y*H-70&&y<c.y*H+24);
-  target=hit?hit.u:null;go.hidden=true;$('cm-set').hidden=$('cm-emo').hidden=true;
+  target=hit?hit.u:null;go.hidden=true;hideCard();if(hit)showCard(hit.u);$('cm-set').hidden=$('cm-emo').hidden=true;
   if(!hit&&Math.abs(x-me.x*W)<34&&y>me.y*H-70&&y<me.y*H+12){feel(me,'tawa',1800);return;}
   if(hit){feel(hit,'kaget',900);feel(hit,'gembira',1600,900);feel(me,'tawa',2000);emote(me,'ceria');}
   me.to=hit?[hit.x+(hit.x>.5?-.2:.2),hit.y+.02]:[Math.min(Math.max(x/W,.14),.86),Math.min(Math.max(y/H,.2),mini?.9:.56)];
@@ -7693,7 +7718,7 @@ function loop(t){
     tg.hidden=!home;tg.textContent=mode==='taman'?'☰ Daftar':'🐱 Taman';
     park.hidden=!(home&&mode==='taman');
     if(!park.hidden)drawPark(t,dt);
-    if(activePeer)drawStrip(t);
+    if(activePeer){drawStrip(t);hideCard();if(unread[activePeer]){delete unread[activePeer];renderTabs();}}
   }catch(err){console.warn('catmi',err);}
   requestAnimationFrame(loop);
 }
