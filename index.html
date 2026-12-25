@@ -7428,7 +7428,7 @@
 #cm-park[hidden],#cm-toggle[hidden],#cm-talk[hidden]{display:none}
 #cm-wrap{flex:1;position:relative;min-height:0}
 #cm-c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#cm-go{position:absolute;left:14px;right:14px;bottom:10px;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font-weight:700}
+#cm-go{position:absolute;left:14px;right:14px;top:64px;z-index:2;min-height:44px;border:0;border-radius:12px;background:#16181d;color:#fff;font-weight:700}
 #cm-tools{position:absolute;right:10px;top:10px;display:flex;gap:6px}
 .cm-box{position:absolute;right:10px;left:10px;top:62px;display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-radius:16px;background:#fff;color:#16181d;box-shadow:0 10px 30px #0004}
 .cm-box[hidden]{display:none}
@@ -7440,10 +7440,23 @@
 #cm-emo button{flex-direction:column;width:calc(25% - 5px);justify-content:center;padding:6px 2px}
 #cm-emo img{height:40px}
 .cm-box button.on{outline:2px solid #2563eb}
-#cm-toggle{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:41;min-height:44px;border:0;border-radius:99px;padding:0 18px;background:#16181d;color:#fff;font:800 13px system-ui;box-shadow:0 6px 18px #0005}
+#cm-toggle{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:41;min-height:44px;border:0;border-radius:99px;padding:0 18px;background:#16181d;color:#fff;font:800 13px system-ui;box-shadow:0 6px 18px #0005}
+#cm-chat{position:absolute;left:8px;bottom:8px;width:min(calc(100% - 16px),440px);display:flex;flex-direction:column;gap:6px;color:#111827;font:600 13px system-ui}
+#cm-chat[hidden],#cm-open[hidden]{display:none}
+#cm-tabs{display:flex;gap:4px;align-items:center}
+#cm-list{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0}
+#cm-chat button,#cm-open{flex:none;min-height:36px;border:0;border-radius:99px;padding:0 12px;background:#ffffffb3;color:#111827;font:700 12px system-ui}
+#cm-chat button.on{background:#16181d;color:#fff}
+#cm-chat i,#cm-open i{font-style:normal;background:#dc2626;color:#fff;border-radius:99px;padding:1px 6px;margin-left:5px;font-size:11px}
+#cm-log{height:min(26vh,230px);overflow-y:auto;border-radius:14px;padding:8px 10px;background:#ffffff73;text-shadow:0 0 3px #fff,0 0 2px #fff}
+#cm-log p{margin:0 0 3px;overflow-wrap:anywhere}
+#cm-form{display:flex;gap:6px}
+#cm-in{flex:1;min-width:0;min-height:44px;border:0;border-radius:99px;padding:0 14px;background:#ffffffe6;color:#111827;font:600 14px system-ui}
+#cm-form button{min-height:44px}
+#cm-open{position:absolute;left:8px;bottom:8px;min-height:44px}
 #cm-talk{display:block;width:100%;height:96px;flex:none}
 </style>
-<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
+<div id="cm-park" hidden><div id="cm-wrap"><canvas id="cm-c" aria-label="Taman kucing"></canvas><button id="cm-go" hidden></button><div id="cm-chat"><div id="cm-tabs"><div id="cm-list"></div><button type="button" id="cm-min" aria-label="Lipat chat">▾</button></div><div id="cm-log" aria-live="polite"></div><form id="cm-form"><input id="cm-in" autocomplete="off" maxlength="300" aria-label="Pesan"><button>Kirim</button></form></div><button id="cm-open" hidden></button><div id="cm-tools"><button id="cm-eb" aria-label="Kirim emoji"></button><button id="cm-sb" aria-label="Pengaturan taman">⚙️</button></div><div class="cm-box" id="cm-emo" hidden><b>Emoji Catmi</b></div><div class="cm-box" id="cm-set" hidden><b>Skin kucing</b></div></div></div>
 <button id="cm-toggle" hidden></button>
 <script>
 (() => {
@@ -7457,9 +7470,9 @@ const $=id=>document.getElementById(id),park=$('cm-park'),cv=$('cm-c'),g=cv.getC
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch{}return null;};
 let mode=store('cm-mode')||'daftar',target=null,W=0,H=0,last=0,bg=null;
 const cats=new Map(),talk={};
-const SLOTS=[[.5,.74],[.28,.36],[.72,.36],[.28,.58],[.72,.58],[.5,.26],[.5,.5],[.28,.84],[.72,.84],[.14,.48],[.86,.48],[.5,.9]];
+const SLOTS=[[.5,.54],[.28,.26],[.72,.26],[.24,.42],[.76,.42],[.5,.2],[.5,.36],[.34,.56],[.68,.56],[.13,.32],[.87,.32],[.5,.46]];
 const newCat=(x,y)=>({x,y,view:'front',flip:false,to:null,move:false});
-const me=newCat(.5,.74);me.acc=store('cm-acc')||null;
+const me=newCat(.5,.54);me.acc=store('cm-acc')||null;
 function pg(c,col,p){c.fillStyle=col;c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill();}
 const dot=(c,col,x,y,r)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();};
 function pine(c){pg(c,'#8a5a34',[-6,0,6,0,4,-16,-4,-16]);
@@ -7478,11 +7491,11 @@ function ground(){
 }
 // ---- kirim/terima gerak, skin, emoji lewat event "react" yang sudah diteruskan server ----
 const EMO=Object.keys(T),remote=new Map(),greeted=new Set();
-let sock=null;
+let sock=null,moved=false;
 function tell(u,extra){
   if(!ws||ws.readyState!==WebSocket.OPEN)return;
   const p=me.to||[me.x,me.y];
-  ws.send(JSON.stringify({type:'react',from:myName,to:u,cat:{x:p[0],y:p[1],acc:me.acc,...extra}}));
+  ws.send(JSON.stringify({type:'react',from:myName,to:u,cat:{...(moved?{x:p[0],y:p[1]}:{}),acc:me.acc,...extra}}));
 }
 const tellAll=extra=>{for(const u of cats.keys())tell(u,extra);};
 function feel(c,e,ms,delay=0){setTimeout(()=>{c.expr=e;c.until=performance.now()+ms;},delay);}
@@ -7490,10 +7503,16 @@ function emote(c,e){c.emo=e;c.emoUntil=performance.now()+2600;}
 function applyRemote(c,d,first){
   const x=Math.min(Math.max(+d.x||.5,.08),.92),y=Math.min(Math.max(+d.y||.5,.14),.92);
   c.acc=G.hasOwnProperty(d.acc)?d.acc:null;
+  if(d.x==null)return;
   if(first){c.x=x;c.y=y;}else if(Math.abs(c.x-x)+Math.abs(c.y-y)>.01)c.to=[x,y];
 }
 function onNet(ev){
   let m;try{m=JSON.parse(ev.data);}catch{return;}
+  if(m.type==='pub_chat'&&m.from&&m.text){
+    if(m.from===myName)clearTimeout(echoWait);
+    pub.push({from:m.from,text:String(m.text)});if(pub.length>60)pub.shift();
+    talk[m.from]={mood:mood(m.text),text:m.text.length>24?m.text.slice(0,23)+'…':m.text,until:performance.now()+3200};
+    if(tab==='all')renderLog();return;}
   if(m.type!=='react'||!m.cat||m.from===myName||presenceMap[m.from]!=='online')return;
   const d=m.cat,c=cats.get(m.from),fresh=!remote.has(m.from);
   remote.set(m.from,d);
@@ -7502,6 +7521,46 @@ function onNet(ev){
   if(d.hello)tell(m.from,{});
   if(EMO.includes(d.emo))emote(c,d.emo);
   if(d.poke){feel(me,'kaget',900);feel(me,'gembira',1600,900);feel(c,'tawa',2000);emote(c,'ceria');}
+}
+// ---- kolom chat bawah: tab All (tidak disimpan) dan tab privat (riwayat lokal aplikasi) ----
+const pub=[],tabs=[],unread={};let tab='all',mini=false,echoWait=0;
+const chatShown=()=>!park.hidden&&!mini;
+const hue=n=>[...n].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%360,7);
+function renderTabs(){
+  const list=$('cm-list');list.replaceChildren();
+  for(const u of ['all',...tabs]){
+    const b=document.createElement('button');b.type='button';b.textContent=u==='all'?'All':'@'+getDisplayName(u);if(u===tab)b.className='on';
+    if(unread[u]){const i=document.createElement('i');i.textContent=unread[u];b.appendChild(i);}
+    b.onclick=()=>openTab(u);list.appendChild(b);
+    if(u!=='all'&&u===tab){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Tutup tab');x.onclick=()=>{tabs.splice(tabs.indexOf(u),1);openTab('all');};list.appendChild(x);}
+  }
+  const total=Object.values(unread).reduce((a,b)=>a+b,0),o=$('cm-open');o.textContent='💬 Chat';
+  if(total){const i=document.createElement('i');i.textContent=total;o.appendChild(i);}
+}
+function renderLog(){
+  const log=$('cm-log');
+  const rows=tab==='all'?pub:(getAllChats()[tab]||[]).slice(-40).map(m=>({from:m.from,text:m.text||(m.image||m.hasImage?'[Gambar]':m.doc?m.doc.name:'[Media]')}));
+  log.replaceChildren(...rows.map(r=>{const p=document.createElement('p'),n=document.createElement('b');
+    n.textContent=(r.from===myName?'Kamu':getDisplayName(r.from))+': ';n.style.color=`hsl(${hue(r.from)} 70% 32%)`;p.append(n,r.text);return p;}));
+  log.scrollTop=log.scrollHeight;
+}
+function markRead(u){
+  if(u==='all'||!unread[u])return;delete unread[u];
+  try{unreadCounts[u]=0;markPeerMessagesRead(u);renderHome();}catch{}
+}
+function openTab(u){
+  if(u!=='all'&&!tabs.includes(u))tabs.push(u);
+  tab=u;markRead(u);$('cm-in').placeholder=u==='all'?'Pesan untuk semua…':'Pesan privat…';renderTabs();renderLog();
+}
+function onPrivate(room,msg,isNew){
+  if(!room||room.startsWith('grp_')||room===APPROVAL_PEER||room===ANNOUNCEMENT_ROOM)return;
+  if(isNew&&msg.from!==myName&&Math.abs(Date.now()-(msg.timestamp||0))<60000){
+    if(!tabs.includes(room))tabs.push(room);
+    if(chatShown()&&tab===room)setTimeout(()=>{unread[room]=1;markRead(room);},150);
+    else unread[room]=(unread[room]||0)+1;
+    renderTabs();
+  }
+  if(tab===room)renderLog();
 }
 function mood(s){return /haha|wkwk|senang|asik/i.test(s)?'ceria':/sedih|maaf|hiks/i.test(s)?'sedih':/marah|kesal|sebel/i.test(s)?'marah':/sst|rahasia|bisik/i.test(s)?'bisik':/nyanyi|lala|♪/i.test(s)?'nyanyi':/!|[A-Z]{4}/.test(s)?'teriak':/\?/.test(s)?'kaget':'santai';}
 function drawCat(c2,c,t,x,y,size){
@@ -7582,20 +7641,33 @@ saveChatMessage=async function(room,msg){
   try{
     if(msg&&msg.from&&!msg.isSystemPing&&!seen.has(msg.id)&&Math.abs(Date.now()-(msg.timestamp||0))<60000){
       seen.add(msg.id);const text=msg.text||'[Media]';
-      talk[msg.from]={mood:mood(text),text:text.length>24?text.slice(0,23)+'…':text,until:performance.now()+2600};
+      talk[msg.from]={mood:mood(text),text:'',until:performance.now()+2600};
       if(msg.from!==myName)talk.last={u:msg.from,room};
     }
   }catch{}
-  return origSave.apply(this,arguments);
+  const isNew=await origSave.apply(this,arguments);
+  try{onPrivate(room,msg,isNew);}catch(err){console.warn('catmi',err);}
+  return isNew;
 };
+$('cm-form').onsubmit=e=>{
+  e.preventDefault();const t=$('cm-in').value.trim();if(!t)return;
+  if(!ws||ws.readyState!==WebSocket.OPEN){showToast('Server belum terhubung');return;}
+  if(tab==='all'){ws.send(JSON.stringify({type:'pub_chat',text:t}));clearTimeout(echoWait);
+    echoWait=setTimeout(()=>showToast('Chat All belum didukung server. Jalankan patch_pubchat.py lalu build ulang.'),4000);}
+  else ws.send(JSON.stringify({type:'chat',id:crypto.randomUUID(),from:myName,to:tab,text:t,timestamp:Date.now()}));
+  $('cm-in').value='';
+};
+const fold=v=>{mini=v;$('cm-chat').hidden=v;$('cm-open').hidden=!v;if(!v)openTab(tab);else renderTabs();};
+$('cm-min').onclick=()=>fold(true);$('cm-open').onclick=()=>fold(false);
+openTab('all');
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const hit=[...cats.values()].find(c=>Math.abs(x-c.x*W)<36&&y>c.y*H-70&&y<c.y*H+24);
   target=hit?hit.u:null;go.hidden=true;$('cm-set').hidden=$('cm-emo').hidden=true;
   if(!hit&&Math.abs(x-me.x*W)<34&&y>me.y*H-70&&y<me.y*H+12){feel(me,'tawa',1800);return;}
   if(hit){feel(hit,'kaget',900);feel(hit,'gembira',1600,900);feel(me,'tawa',2000);emote(me,'ceria');}
-  me.to=hit?[hit.x+(hit.x>.5?-.2:.2),hit.y+.02]:[Math.min(Math.max(x/W,.14),.86),Math.min(Math.max(y/H,.18),.9)];
-  tellAll({});if(hit)tell(hit.u,{poke:true});
+  me.to=hit?[hit.x+(hit.x>.5?-.2:.2),hit.y+.02]:[Math.min(Math.max(x/W,.14),.86),Math.min(Math.max(y/H,.2),mini?.9:.56)];
+  moved=true;tellAll({});if(hit)tell(hit.u,{poke:true});
 });
 go.onclick=()=>{const u=target;target=null;go.hidden=true;if(u)openChat(u);};
 tg.onclick=()=>{mode=mode==='taman'?'daftar':'taman';store('cm-mode',mode);};
@@ -7618,7 +7690,7 @@ function loop(t){
   try{
     const home=!!myName&&!activePeer;
     if(myName)sync();
-    tg.hidden=!home;tg.textContent=mode==='taman'?'Beranda Daftar':'Beranda Taman';
+    tg.hidden=!home;tg.textContent=mode==='taman'?'☰ Daftar':'🐱 Taman';
     park.hidden=!(home&&mode==='taman');
     if(!park.hidden)drawPark(t,dt);
     if(activePeer)drawStrip(t);
